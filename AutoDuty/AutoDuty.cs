@@ -121,6 +121,7 @@ public sealed class AutoDuty : IDalamudPlugin
 
     internal static   string         Name   => "AutoDuty";
     internal static   AutoDuty       Plugin { get; private set; } = null!;
+    private static bool callbackLogEnabled;
     internal readonly DirectoryInfo  pathsDirectory   = null!;
     internal readonly FileInfo       assemblyFileInfo = null!;
     internal readonly FileInfo       configFile       = null!;
@@ -382,6 +383,15 @@ public sealed class AutoDuty : IDalamudPlugin
                                                                                  else
                                                                                      ConfigHelper.ModifyConfig(argsArray[1], argsArray[2..]);
                                                                              }),
+                (["callbacklog"], "toggles logging of every UI callback (addon name and values) to the Dalamud log at Debug level", _ =>
+                 {
+                     callbackLogEnabled = !callbackLogEnabled;
+                     if (callbackLogEnabled)
+                         Callback.InstallHook();
+                     else
+                         Callback.UninstallHook();
+                     Svc.Chat.Print($"[AutoDuty] UI callback logging {(callbackLogEnabled ? "ON" : "OFF")}");
+                 }),
                 (["start"], "starts autoduty when in a Duty", _ => this.Run(Svc.ClientState.TerritoryType, 1)),
                 (["stop"], "stops everything", _ => Plugin.Stage = Stage.Stopped),
                 (["pause"], "pause route", _ => Plugin.Stage     = Stage.Paused),
