@@ -606,6 +606,11 @@ namespace AutoDuty.Managers
             if (GenericHelpers.TryGetAddonByName("SelectString", out AtkUnitBase* addonSelectString) && GenericHelpers.IsAddonReady(addonSelectString))
                 return true;
 
+            // A route vote window (e.g. "Choose a destination" in the Advanced Merchant's Tale) means the interaction worked;
+            // interacting again while it is open would keep the path from reaching the VariantVote step.
+            if (GenericHelpers.TryGetAddonByName("VVDVoteRoute", out AtkUnitBase* addonVoteRoute) && GenericHelpers.IsAddonReady(addonVoteRoute))
+                return true;
+
             if (GenericHelpers.TryGetAddonByName("Talk", out AtkUnitBase* addonTalk) && GenericHelpers.IsAddonReady(addonTalk) && !AddonHelper.ClickTalk())
                 return false;
             else if (AddonHelper.ClickTalk())
@@ -647,6 +652,7 @@ namespace AutoDuty.Managers
                 bool boolAddonSelectYesno = GenericHelpers.TryGetAddonByName("SelectYesno", out AtkUnitBase* addonSelectYesno) && GenericHelpers.IsAddonReady(addonSelectYesno);
                 bool boolAddonSelectString = GenericHelpers.TryGetAddonByName("SelectString", out AtkUnitBase* addonSelectString) && GenericHelpers.IsAddonReady(addonSelectString);
                 bool boolAddonTalk = GenericHelpers.TryGetAddonByName("Talk", out AtkUnitBase* addonTalk) && GenericHelpers.IsAddonReady(addonTalk);
+                bool boolAddonVoteRoute = GenericHelpers.TryGetAddonByName("VVDVoteRoute", out AtkUnitBase* addonVoteRoute) && GenericHelpers.IsAddonReady(addonVoteRoute);
 
                 if (!boolAddonSelectYesno && !boolAddonTalk && (!(gameObject?.IsTargetable ?? false)        ||
                                                                 Conditions.Instance()->Mounted              ||
@@ -663,6 +669,7 @@ namespace AutoDuty.Managers
                                                                 Svc.Condition[ConditionFlag.Occupied38]     ||
                                                                 Svc.Condition[ConditionFlag.Occupied39]     ||
                                                                 boolAddonSelectString                       ||
+                                                                boolAddonVoteRoute                          ||
                                                                 gameObject?.ObjectKind != Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventObj))
                 {
                     Plugin.action = "";
