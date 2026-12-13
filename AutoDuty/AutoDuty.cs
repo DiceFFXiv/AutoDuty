@@ -387,9 +387,9 @@ public sealed class AutoDuty : IDalamudPlugin
                  {
                      callbackLogEnabled = !callbackLogEnabled;
                      if (callbackLogEnabled)
-                         Callback.InstallHook();
+                         global::ECommons.Automation.Callback.InstallHook();
                      else
-                         Callback.UninstallHook();
+                         global::ECommons.Automation.Callback.UninstallHook();
                      Svc.Chat.Print($"[AutoDuty] UI callback logging {(callbackLogEnabled ? "ON" : "OFF")}");
                  }),
                 (["start"], "starts autoduty when in a Duty", _ => this.Run(Svc.ClientState.TerritoryType, 1)),
