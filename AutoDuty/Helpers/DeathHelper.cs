@@ -112,11 +112,11 @@ namespace AutoDuty.Helpers
 
         private static int FindWaypoint()
         {
-            if (Plugin.indexer != -1)
+            if (Plugin.indexer >= 0 && Plugin.indexer < Plugin.Actions.Count)
             {
-                ContentPathsManager.ContentPathContainer container    = ContentPathsManager.DictionaryPaths[Plugin.currentTerritoryType];
-                ContentPathsManager.DutyPath             dutyPath     = container.Paths[Plugin.currentPath];
-                bool                                     revivalFound = dutyPath.RevivalFound;
+                // read from the running steps rather than the selected path file: a multibox client with synchronized paths runs the host's steps
+                // and never selects a path file (currentPath stays -1), so looking the file up threw on every revive and the client stopped
+                bool revivalFound = Plugin.Actions.Exists(x => x.Tag.HasFlag(ActionTag.Revival));
 
                 bool isBoss = Plugin.Actions[Plugin.indexer].Name.Equals("Boss");
                 if (!revivalFound)
