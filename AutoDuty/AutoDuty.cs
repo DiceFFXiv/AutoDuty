@@ -2072,7 +2072,7 @@ public sealed class AutoDuty : IDalamudPlugin
         this.InteractablesCheck();
 
         if (EzThrottler.Throttle("OverrideAFK") && this.States.HasFlag(PluginState.Navigating) && PlayerHelper.IsValid)
-            this.overrideAfk.ResetTimers();
+            this.overrideAfk.KeepAlive();
 
         if (!Player.Available)
             return;
