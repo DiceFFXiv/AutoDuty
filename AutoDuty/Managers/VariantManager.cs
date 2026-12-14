@@ -127,6 +127,10 @@ namespace AutoDuty.Managers
                                          return;
                                      }
                                      AddonHelper.FireCallBack(addon, true, 12);
+
+                                     // like QueueHelper does for regular duties: tell the multibox clients to accept the duty confirmation
+                                     if (global::AutoDuty.Multibox.MultiboxUtility.Config is { MultiBox: true, Host: true })
+                                         global::AutoDuty.Multibox.MultiboxUtility.Server.Queue();
                                  }, "RegisterAdvancedMerchantsTale-Join");
             AtkUnitBase* confirm = null;
             _taskManager.Enqueue(() => GenericHelpers.TryGetAddonByName("ContentsFinderConfirm", out confirm) && GenericHelpers.IsAddonReady(confirm), "RegisterAdvancedMerchantsTale-WaitConfirm");
