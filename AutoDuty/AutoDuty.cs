@@ -392,6 +392,7 @@ public sealed class AutoDuty : IDalamudPlugin
                          global::ECommons.Automation.Callback.UninstallHook();
                      Svc.Chat.Print($"[AutoDuty] UI callback logging {(callbackLogEnabled ? "ON" : "OFF")}");
                  }),
+                (["dumpaddon"], "writes the VVDFinder window's AtkValues and node states to the Dalamud log", _ => DumpAddon("VVDFinder")),
                 (["start"], "starts autoduty when in a Duty", _ => this.Run(Svc.ClientState.TerritoryType, 1)),
                 (["stop"], "stops everything", _ => Plugin.Stage = Stage.Stopped),
                 (["pause"], "pause route", _ => Plugin.Stage     = Stage.Paused),
@@ -598,6 +599,45 @@ public sealed class AutoDuty : IDalamudPlugin
         {
             ADLogging.Info($"Failed loading plugin\n{e}");
         }
+    }
+
+    // investigation aid: logs an addon's AtkValues and the id/type/flags/visibility of every node (one level into components),
+    // so that states such as the selected tab or a checkbox can be found by comparing dumps
+    private static unsafe void DumpAddon(string addonName)
+    {
+        if (!global::ECommons.GenericHelpers.TryGetAddonByName(addonName, out global::FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase* addon) || addon == null)
+        {
+            Svc.Chat.Print($"[AutoDuty] {addonName} is not open");
+            return;
+        }
+
+        System.Text.StringBuilder sb = new();
+        sb.AppendLine($"DumpAddon {addonName}: AtkValuesCount={addon->AtkValuesCount}");
+        List<string> values = global::ECommons.Automation.Callback.DecodeValues(addon->AtkValuesCount, addon->AtkValues);
+        for (int i = 0; i < values.Count; i++)
+            sb.AppendLine($"  value[{i}] {values[i]}");
+
+        void DumpNodes(global::FFXIVClientStructs.FFXIV.Component.GUI.AtkUldManager* uld, string indent, int depth)
+        {
+            for (int i = 0; i < uld->NodeListCount; i++)
+            {
+                global::FFXIVClientStructs.FFXIV.Component.GUI.AtkResNode* node = uld->NodeList[i];
+                if (node == null)
+                    continue;
+                ushort type = (ushort)node->Type;
+                sb.AppendLine($"{indent}node id={node->NodeId} type={type} flags=0x{(int)node->NodeFlags:X} visible={node->IsVisible()}");
+                if (type >= 1000 && depth > 0)
+                {
+                    global::FFXIVClientStructs.FFXIV.Component.GUI.AtkComponentBase* component = ((global::FFXIVClientStructs.FFXIV.Component.GUI.AtkComponentNode*)node)->Component;
+                    if (component != null)
+                        DumpNodes(&component->UldManager, indent + "    ", depth - 1);
+                }
+            }
+        }
+
+        DumpNodes(&addon->UldManager, "  ", 1);
+        Svc.Log.Information(sb.ToString());
+        Svc.Chat.Print($"[AutoDuty] {addonName} dumped to the Dalamud log");
     }
 
     private unsafe void OnCommand(string command, string args)
