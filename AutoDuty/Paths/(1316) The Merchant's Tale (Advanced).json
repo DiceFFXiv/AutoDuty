@@ -596,7 +596,7 @@
       },
       "Arguments": [],
       "Conditions": [],
-      "Note": "Reward room: personal loot only (the right-hand chest needs a lot roll and is left alone)",
+      "Note": "Reward room: personal loot chest, then the right-hand chest, which holds one identical item per player and needs a roll",
       "Flags": "None"
     },
     {
@@ -610,6 +610,21 @@
       "Arguments": [],
       "Conditions": [],
       "Note": "個人戦利品",
+      "Flags": "None"
+    },
+    {
+      "Tag": "None",
+      "Name": "SplitLoot",
+      "Position": {
+        "X": -513.512,
+        "Y": -0.046,
+        "Z": 870.97
+      },
+      "Arguments": [
+        "1954"
+      ],
+      "Conditions": [],
+      "Note": "宝箱 (lot): n-th player by entity id Needs the n-th copy",
       "Flags": "None"
     }
   ],

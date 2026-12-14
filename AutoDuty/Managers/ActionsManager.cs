@@ -70,6 +70,7 @@ namespace AutoDuty.Managers
             ("Action", "Run any action", ["ActionType", "id"]),
             ("BLULoad", "Enables or disables a spell from the current BLU loadout", ["enable?", "which spell"]),
             ("VariantVote", "Votes for the VVD option specified (0-based index)", ["which option?"]),
+            ("SplitLoot", "Opens (or touches) the chest specified and rolls so that each party member gets one of its identical items: ordered by entity id, the n-th player Needs the n-th copy and Passes on the rest; then waits until everything is handed out", ["chest DataId"]),
             ("DisableBMModule", "Disables the BossMod module specified by name", ["which module?", "disable?"]),
             ("Collision", "Detects if the given collider is active", ["which collider?", "active?"]),
         ];
@@ -850,6 +851,20 @@ namespace AutoDuty.Managers
                     }
                 }
             }
+        }
+
+        public void SplitLoot(PathAction action)
+        {
+            if (action.Arguments.Count == 0 || !uint.TryParse(action.Arguments[0], out uint chestDataId))
+                return;
+
+            IGameObject? chest = null;
+            Plugin.action = "SplitLoot";
+            taskManager.Enqueue(() => (chest = Svc.Objects.FirstOrDefault(x => x.BaseId == chestDataId)) != null, "SplitLoot-FindChest");
+            taskManager.Enqueue(() => chest == null || LootSplitHelper.OpenChest(chest),             "SplitLoot-OpenChest",      new TaskManagerConfiguration(int.MaxValue));
+            taskManager.Enqueue(() => chest == null || LootSplitHelper.RollChest(chest.EntityId),    "SplitLoot-Roll",           new TaskManagerConfiguration(int.MaxValue));
+            taskManager.Enqueue(() => chest == null || LootSplitHelper.IsDistributed(chest.EntityId), "SplitLoot-WaitDistributed", new TaskManagerConfiguration(int.MaxValue));
+            taskManager.Enqueue(() => Plugin.action = "", "SplitLoot-Done");
         }
 
         public void VariantVote(PathAction action)
