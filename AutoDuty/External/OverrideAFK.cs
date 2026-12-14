@@ -1,36 +1,22 @@
-﻿//All from ﻿https://github.com/awgil/ffxiv_visland/blob/master/OverrideAFK.cs.
+﻿// Keeps the game's inactivity timers at zero while AutoDuty is navigating.
+// Originally from https://github.com/awgil/ffxiv_visland/blob/master/OverrideAFK.cs, which read the module from UIModule vtable slot 55;
+// a game update moved it to slot 56 (slot 55 is now GetGroupPoseStampModule), so the old code reset nothing and wrote into another module.
+// FFXIVClientStructs now maps this module as InputTimerModule and keeps its vtable slot up to date with each game patch.
 
-using FFXIVClientStructs.FFXIV.Client.UI;
-using System.Runtime.InteropServices;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace AutoDuty.External;
 
-[StructLayout(LayoutKind.Explicit, Size = 0x4F8)]
-internal unsafe struct AfkModule
-{
-    [FieldOffset(0x10)] public float ElapsedForAfkMessage;
-    [FieldOffset(0x14)] public float ElapsedForKick;
-    [FieldOffset(0x18)] public float ElapsedUnk1;
-    [FieldOffset(0x1C)] public float ElapsedUnk2;
-}
-
 internal unsafe class OverrideAFK
 {
-    private AfkModule* _module;
-
-    public OverrideAFK()
-    {
-        UIModule*                                           uiModule     = UIModule.Instance();
-        void**                                              uiModuleVtbl = (void**)uiModule->VirtualTable;
-        delegate* unmanaged[Stdcall]<UIModule*, AfkModule*> getAfkModule = (delegate* unmanaged[Stdcall]<UIModule*, AfkModule*>)uiModuleVtbl[55];
-        this._module = getAfkModule(uiModule);
-    }
-
     public void ResetTimers()
     {
-        this._module->ElapsedForAfkMessage = 0;
-        this._module->ElapsedForKick       = 0;
-        this._module->ElapsedUnk1          = 0;
-        this._module->ElapsedUnk2             = 0;
+        InputTimerModule* module = InputTimerModule.Instance();
+        if (module == null)
+            return;
+
+        module->AfkTimer          = 0;
+        module->ContentInputTimer = 0;
+        module->InputTimer        = 0;
     }
 }
