@@ -70,7 +70,7 @@ namespace AutoDuty.Managers
             ("Action", "Run any action", ["ActionType", "id"]),
             ("BLULoad", "Enables or disables a spell from the current BLU loadout", ["enable?", "which spell"]),
             ("VariantVote", "Votes for the VVD option specified (0-based index)", ["which option?"]),
-            ("SplitLoot", "Opens (or touches) the chest specified and rolls so that each party member gets one of its identical items: ordered by entity id, the n-th player Needs the n-th copy and Passes on the rest; then waits until everything is handed out", ["chest DataId"]),
+            ("SplitLoot", "Opens (or touches) the treasure chest at the step's position and rolls so that each party member gets one of its identical items: ordered by entity id, the n-th player Needs the n-th copy and Passes on the rest; then waits until everything is handed out. The chest DataId is only used when the step has no position", ["chest DataId (optional)"]),
             ("DisableBMModule", "Disables the BossMod module specified by name", ["which module?", "disable?"]),
             ("Collision", "Detects if the given collider is active", ["which collider?", "active?"]),
         ];
@@ -853,14 +853,33 @@ namespace AutoDuty.Managers
             }
         }
 
+        // chests of the same spot can come with different DataIds (e.g. the rarer reward chests of The Merchant's Tale (Advanced) hold
+        // the same items in bigger stacks), so the chest is looked up by position: the treasure object closest to the step's position,
+        // within half the 3 m gap between the two reward chests so the neighbouring chest is never picked
+        private const float SplitLootChestRadius = 1.5f;
+
         public void SplitLoot(PathAction action)
         {
-            if (action.Arguments.Count == 0 || !uint.TryParse(action.Arguments[0], out uint chestDataId))
+            uint chestDataId = action.Arguments.Count > 0 && uint.TryParse(action.Arguments[0], out uint id) ? id : 0;
+            bool byPosition = action.Position.LengthSquared() > float.Epsilon;
+            if (!byPosition && chestDataId == 0)
                 return;
+
+            IGameObject? FindChest() => byPosition ?
+                                            Svc.Objects.Where(x => x.ObjectKind == ObjectKind.Treasure && Vector3.Distance(x.Position, action.Position) <= SplitLootChestRadius).
+                                                OrderBy(x => Vector3.Distance(x.Position, action.Position)).FirstOrDefault() :
+                                            Svc.Objects.FirstOrDefault(x => x.BaseId == chestDataId);
 
             IGameObject? chest = null;
             Plugin.action = "SplitLoot";
-            taskManager.Enqueue(() => (chest = Svc.Objects.FirstOrDefault(x => x.BaseId == chestDataId)) != null, "SplitLoot-FindChest");
+            taskManager.Enqueue(() => (chest = FindChest()) != null, "SplitLoot-FindChest");
+            taskManager.Enqueue(() =>
+                                {
+                                    if (chest == null)
+                                        ADLogging.Error($"SplitLoot: no treasure chest found {(byPosition ? $"within {SplitLootChestRadius} y of {action.Position}" : $"with DataId {chestDataId}")}, not rolling");
+                                    else
+                                        ADLogging.Info($"SplitLoot: chest {chest.BaseId} at {chest.Position}");
+                                }, "SplitLoot-LogChest");
             taskManager.Enqueue(() => chest == null || LootSplitHelper.OpenChest(chest),             "SplitLoot-OpenChest",      new TaskManagerConfiguration(int.MaxValue));
             taskManager.Enqueue(() => chest == null || LootSplitHelper.RollChest(chest.EntityId),    "SplitLoot-Roll",           new TaskManagerConfiguration(int.MaxValue));
             taskManager.Enqueue(() => chest == null || LootSplitHelper.IsDistributed(chest.EntityId), "SplitLoot-WaitDistributed", new TaskManagerConfiguration(int.MaxValue));
