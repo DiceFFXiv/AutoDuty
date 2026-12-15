@@ -614,6 +614,21 @@
     },
     {
       "Tag": "None",
+      "Name": "Wait",
+      "Position": {
+        "X": -516.503,
+        "Y": -0.046,
+        "Z": 870.97
+      },
+      "Arguments": [
+        "3000"
+      ],
+      "Conditions": [],
+      "Note": "個人戦利品: let every player reach and open it before the roll",
+      "Flags": "None"
+    },
+    {
+      "Tag": "None",
       "Name": "SplitLoot",
       "Position": {
         "X": -513.512,
