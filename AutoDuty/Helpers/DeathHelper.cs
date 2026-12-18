@@ -11,6 +11,8 @@ using AutoDuty.Logging;
 namespace AutoDuty.Helpers
 {
     using System;
+    using System.Collections.Generic;
+    using ECommons.GameFunctions;
     using FFXIVClientStructs.FFXIV.Client.UI.Agent;
     using FFXIVClientStructs.FFXIV.Common.Math;
     using Multibox;
@@ -102,7 +104,24 @@ namespace AutoDuty.Helpers
                 {
                     AddonHelper.ClickSelectYesno();
                 }
+                else if (Plugin.currentTerritoryType == VariantManager.AdvancedMerchantsTaleTerritory && PartyAliveAndOutOfCombat())
+                {
+                    // Advanced Merchant's Tale is run by two players who can't raise, so a lone KO'd player waits for a raise that never comes.
+                    // Return to the starting point once the surviving party has left combat (the boss is down), as the wipe branch above does.
+                    // Not during combat: the game warns that a returning player may be unable to re-enter an ongoing battle (Addon 119).
+                    if (yesNo) // the Yes/No not owned by AgentRevive was answered by the branch above, so this one is the return dialog
+                        AddonHelper.ClickSelectYesno();
+                    else if (!AgentRevive.Instance()->IsAddonShown())
+                        AgentRevive.Instance()->ShowAddon();
+                }
             }
+        }
+
+        // decided only from party members' own KO and combat flags, which every multibox client sees the same way
+        private static unsafe bool PartyAliveAndOutOfCombat()
+        {
+            List<IBattleChara> alive = PartyHelper.GetPartyMembers().FindAll(x => !x.Struct()->IsDead());
+            return alive.Count > 0 && !alive.Exists(x => x.Struct()->InCombat);
         }
 
         private static int          oldIndex = 0;

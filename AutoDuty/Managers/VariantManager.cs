@@ -60,7 +60,7 @@ namespace AutoDuty.Managers
         // The Merchant's Tale (Advanced) is queued from the "Extra" tab of the same window, which works differently from the variant tab:
         // the tab button toggles between the two tabs, the matching checkbox is remembered per tab, and joining asks for no Yes/No.
         // Window values and callbacks below were read with /ad dumpaddon and /ad callbacklog (logs of 2026-12-13/14).
-        private const uint AdvancedMerchantsTaleTerritory   = 1316;
+        internal const uint AdvancedMerchantsTaleTerritory  = 1316;
         private const uint AdvancedMerchantsTaleSelectionId = 112646; // value[128] while the Advanced Merchant's Tale is selected
         private const int  ValueTab                         = 3;      // 0 = variant tab, 1 = extra tab
         private const int  ValueExtraMatching               = 8;      // extra tab's "use matching when the party has fewer than 4" checkbox
